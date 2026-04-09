@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إتقان</title>
+
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+
+<style>
+body {
+    font-family: Arial;
+    text-align: center;
+    background: url('https://images.unsplash.com/photo-1584551246679-0daf3d275d0f') no-repeat center;
+    background-size: cover;
+}
+
+.overlay {
+    background: rgba(255,255,255,0.9);
+    min-height: 100vh;
+    padding: 20px;
+}
+
+h1 { color: blue; font-size: 40px; }
+
+input {
+    padding: 15px;
+    font-size: 18px;
+    margin: 10px;
+    width: 200px;
+    text-align: center;
+}
+
+button {
+    padding: 15px 25px;
+    font-size: 18px;
+    margin: 10px;
+    border-radius: 10px;
+}
+
+table {
+    margin: auto;
+    border-collapse: collapse;
+    background: white;
+}
+
+th, td {
+    border: 1px solid #ccc;
+    padding: 10px;
+}
+
+th {
+    background: #007BFF;
+    color: white;
+}
+
+.hidden { display: none; }
+
+.card {
+    background: white;
+    margin: 20px auto;
+    padding: 15px;
+    border-radius: 10px;
+    width: 95%;
+    max-width: 900px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="overlay">
+
+<h1>إتقان</h1>
+
+<div id="loginPage">
+<h2>أدخل الرمز</h2>
+<input id="codeInput" placeholder="اكتب الرمز هنا">
+<br>
+<button onclick="login()">دخول</button>
+</div>
+
+<div id="tablePage" class="hidden">
+<button onclick="logout()">⬅️ خروج</button>
+<h2 id="username"></h2>
+<table id="quranTable"></table>
+<br>
+<button onclick="sendTable()">📤 إرسال</button>
+</div>
+
+<div id="supervisorPage" class="hidden">
+<button onclick="logout()">⬅️ خروج</button>
+<h2>📥 الجداول المستلمة</h2>
+<div id="images"></div>
+</div>
+
+</div>
+
+<script>
+
+let users = {
+"1234":"عبد الله الحراصي",
+"2026":"عبدالله الحديدي",
+"3333":"عمار الحضرمي",
+"4261":"عبدالرحمن الحراصي"
+};
+
+let supervisorCode = "9999";
+
+let currentUser = "";
+let currentCode = "";
+
+function login(){
+let code = document.getElementById("codeInput").value;
+
+if(code === supervisorCode){
+    document.getElementById("loginPage").style.display="none";
+    document.getElementById("supervisorPage").style.display="block";
+    loadImages();
+    return;
+}
+
+if(users[code]){
+    currentUser = users[code];
+    currentCode = code;
+
+    document.getElementById("loginPage").style.display="none";
+    document.getElementById("tablePage").style.display="block";
+
+    document.getElementById("username").innerText="جدول: "+currentUser;
+
+    createTable();
+}else{
+    alert("رمز غير صحيح ❌");
+}
+}
+
+function logout(){
+document.getElementById("loginPage").style.display="block";
+document.getElementById("tablePage").style.display="none";
+document.getElementById("supervisorPage").style.display="none";
+}
+
+function createTable(){
+let table = document.getElementById("quranTable");
+table.innerHTML = "";
+
+let header = "<tr><th>النوع</th>";
+for(let i=84; i<=101; i++){
+    header += "<th>"+i+"</th>";
+}
+header += "</tr>";
+table.innerHTML += header;
+
+let rows = ["الحفظ الجديد", "المراجعة", "التسميع"];
+
+rows.forEach((row, rIndex)=>{
+    let tr = "<tr><th>"+row+"</th>";
+    for(let i=84; i<=101; i++){
+
+        let key = currentCode + "_" + rIndex + "_" + i;
+        let checked = localStorage.getItem(key) === "true" ? "checked" : "";
+
+        tr += `<td><input type='checkbox' ${checked} 
+        onchange="localStorage.setItem('${key}', this.checked)"></td>`;
+    }
+    tr += "</tr>";
+    table.innerHTML += tr;
+});
+}
+
+function sendTable(){
+html2canvas(document.getElementById("quranTable")).then(canvas=>{
+    let img = canvas.toDataURL();
+
+    let data = JSON.parse(localStorage.getItem("tables") || "[]");
+
+    data.push({
+        name: currentUser,
+        image: img,
+        time: new Date().toLocaleString(),
+        date: new Date().toDateString()
+    });
+
+    localStorage.setItem("tables", JSON.stringify(data));
+
+    alert("تم الإرسال ✅");
+});
+}
+
+function clearOldData(){
+let today = new Date().toDateString();
+let data = JSON.parse(localStorage.getItem("tables") || "[]");
+
+data = data.filter(item => item.date === today);
+
+localStorage.setItem("tables", JSON.stringify(data));
+}
+
+function loadImages(){
+clearOldData();
+
+let container = document.getElementById("images");
+container.innerHTML = "";
+
+let data = JSON.parse(localStorage.getItem("tables") || "[]");
+
+data.forEach((item, index)=>{
+    let div = document.createElement("div");
+    div.className = "card";
+
+    let name = document.createElement("h3");
+    name.innerText = item.name;
+
+    let time = document.createElement("p");
+    time.innerText = "⏰ " + item.time;
+
+    let image = document.createElement("img");
+    image.src = item.image;
+
+    // 🔥 هنا التعديل (تكبير الصورة)
+    image.style.width = "100%";
+    image.style.maxWidth = "900px";
+
+    let del = document.createElement("button");
+    del.innerText = "🗑️ حذف";
+    del.onclick = function(){
+        deleteItem(index);
+    };
+
+    div.appendChild(name);
+    div.appendChild(time);
+    div.appendChild(image);
+    div.appendChild(del);
+
+    container.appendChild(div);
+});
+}
+
+function deleteItem(index){
+let data = JSON.parse(localStorage.getItem("tables") || "[]");
+data.splice(index, 1);
+localStorage.setItem("tables", JSON.stringify(data));
+loadImages();
+}
+
+</script>
+
+</body>
+</html>
